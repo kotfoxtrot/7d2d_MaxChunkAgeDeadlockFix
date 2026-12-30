@@ -15,6 +15,16 @@ namespace MaxChunkAgeDeadlockFix
                 ModEvents.GameShutdown.RegisterHandler(OnGameShutdown);
                 Debug.Log("[MaxChunkAgeDeadlockFix] Config: " + Settings.Describe() + " (" + Settings.Path + ")");
 
+                Harmony harmony = new Harmony("com.sdtdtest.maxchunkagedeadlockfix");
+                ApplyReadGuard(harmony);
+
+                if (AccessTools.Method(typeof(RegionFileManager), "resetVolumeDataForChunks") == null
+                    && AccessTools.Field(typeof(RegionFileManager), "saveLock") != null)
+                {
+                    Debug.Log("[MaxChunkAgeDeadlockFix] The game orders the save locks itself, deadlock patches are not needed.");
+                    return;
+                }
+
                 if (AccessTools.Field(typeof(MultiBlockManager), "lockObj") == null)
                 {
                     Debug.LogError("[MaxChunkAgeDeadlockFix] MultiBlockManager.lockObj not found, game code changed, patch skipped.");
@@ -32,8 +42,6 @@ namespace MaxChunkAgeDeadlockFix
                     Debug.LogError("[MaxChunkAgeDeadlockFix] RegionFileManager.resetVolumeDataForChunks not found, game code changed, patch skipped.");
                     return;
                 }
-
-                Harmony harmony = new Harmony("com.sdtdtest.maxchunkagedeadlockfix");
 
                 harmony.CreateClassProcessor(typeof(CullChunklessDataPatch)).Patch();
                 if (Settings.Logging)
@@ -108,6 +116,22 @@ namespace MaxChunkAgeDeadlockFix
             catch (Exception e)
             {
                 Debug.LogError("[MaxChunkAgeDeadlockFix] Init failed: " + e);
+            }
+        }
+
+        private static void ApplyReadGuard(Harmony harmony)
+        {
+            try
+            {
+                harmony.CreateClassProcessor(typeof(FailedLoadRemovePatch)).Patch();
+                harmony.CreateClassProcessor(typeof(LoadChunkScopePatch)).Patch();
+                harmony.CreateClassProcessor(typeof(WriteBackupPatch)).Patch();
+                harmony.CreateClassProcessor(typeof(ReadIntoLoadStreamPatch)).Patch();
+                Debug.Log("[MaxChunkAgeDeadlockFix] Chunk read protection applied: per-thread buffers, read retry, deletion guard.");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[MaxChunkAgeDeadlockFix] Chunk read protection failed: " + e);
             }
         }
 

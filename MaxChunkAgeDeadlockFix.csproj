@@ -51,6 +51,10 @@
       <HintPath>$(ManagedDir)/UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Noemax.GZip">
+      <HintPath>$(ManagedDir)/Noemax.GZip.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="LogLibrary">
       <HintPath>$(ManagedDir)/LogLibrary.dll</HintPath>
       <Private>false</Private>
